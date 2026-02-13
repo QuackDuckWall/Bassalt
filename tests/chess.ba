@@ -1,0 +1,602 @@
+using System
+using System.Graphics
+
+// ---- Chess Game ----
+Window window = new Window("Bassalt Chess", 680, 620)
+Renderer renderer = window.CreateRenderer()
+
+int SQ = 70
+int BX = 20
+int BY = 20
+
+// Board: 0=empty, +white, -black. 1=pawn,2=rook,3=knight,4=bishop,5=queen,6=king
+int[] board = [
+    -2,-3,-4,-5,-6,-4,-3,-2,
+    -1,-1,-1,-1,-1,-1,-1,-1,
+     0, 0, 0, 0, 0, 0, 0, 0,
+     0, 0, 0, 0, 0, 0, 0, 0,
+     0, 0, 0, 0, 0, 0, 0, 0,
+     0, 0, 0, 0, 0, 0, 0, 0,
+     1, 1, 1, 1, 1, 1, 1, 1,
+     2, 3, 4, 5, 6, 4, 3, 2
+]
+
+int selectedSq = -1
+int[] validMoves = [
+    0,0,0,0,0,0,0,0,
+    0,0,0,0,0,0,0,0,
+    0,0,0,0,0,0,0,0,
+    0,0,0,0,0,0,0,0,
+    0,0,0,0,0,0,0,0,
+    0,0,0,0,0,0,0,0,
+    0,0,0,0,0,0,0,0,
+    0,0,0,0,0,0,0,0
+]
+bool whiteTurn = true
+bool gameOver = false
+bool inCheck = false
+int wKingPos = 60
+int bKingPos = 4
+bool wkCastle = true
+bool wqCastle = true
+bool bkCastle = true
+bool bqCastle = true
+int epSquare = -1
+
+// Helpers
+fn absVal(int x) int { if (x < 0) { return -x } return x }
+
+fn canMoveTo(int toSq, bool isW) bool {
+    int t = board[toSq]
+    if (t == 0) { return true }
+    if (isW && t < 0) { return true }
+    if (!isW && t > 0) { return true }
+    return false
+}
+
+// Is square attacked by black (checkBlack=true) or white (checkBlack=false)?
+fn isAttacked(int sq, bool checkBlack) bool {
+    int r = (int)(sq / 8)
+    int c = sq % 8
+    int sign = -1
+    if (!checkBlack) { sign = 1 }
+    int pw = sign
+    int rk = 2 * sign
+    int kn = 3 * sign
+    int bi = 4 * sign
+    int qu = 5 * sign
+    int ki = 6 * sign
+    int tr = 0
+    int tc = 0
+    int p = 0
+
+    // Pawns
+    int pr = r + sign
+    if (pr >= 0 && pr < 8) {
+        if (c > 0 && board[pr * 8 + c - 1] == pw) { return true }
+        if (c < 7 && board[pr * 8 + c + 1] == pw) { return true }
+    }
+
+    // Knights
+    tr=r-2 tc=c-1 if (tr>=0 && tr<8 && tc>=0 && tc<8 && board[tr*8+tc]==kn) { return true }
+    tr=r-2 tc=c+1 if (tr>=0 && tr<8 && tc>=0 && tc<8 && board[tr*8+tc]==kn) { return true }
+    tr=r-1 tc=c-2 if (tr>=0 && tr<8 && tc>=0 && tc<8 && board[tr*8+tc]==kn) { return true }
+    tr=r-1 tc=c+2 if (tr>=0 && tr<8 && tc>=0 && tc<8 && board[tr*8+tc]==kn) { return true }
+    tr=r+1 tc=c-2 if (tr>=0 && tr<8 && tc>=0 && tc<8 && board[tr*8+tc]==kn) { return true }
+    tr=r+1 tc=c+2 if (tr>=0 && tr<8 && tc>=0 && tc<8 && board[tr*8+tc]==kn) { return true }
+    tr=r+2 tc=c-1 if (tr>=0 && tr<8 && tc>=0 && tc<8 && board[tr*8+tc]==kn) { return true }
+    tr=r+2 tc=c+1 if (tr>=0 && tr<8 && tc>=0 && tc<8 && board[tr*8+tc]==kn) { return true }
+
+    // King
+    for (int dr = -1, dr <= 1, dr = dr + 1) {
+        for (int dc = -1, dc <= 1, dc = dc + 1) {
+            if (dr != 0 || dc != 0) {
+                tr = r + dr
+                tc = c + dc
+                if (tr >= 0 && tr < 8 && tc >= 0 && tc < 8 && board[tr*8+tc] == ki) { return true }
+            }
+        }
+    }
+
+    // Rook/Queen — straight lines
+    tc = c + 1
+    while (tc < 8) { p = board[r*8+tc] if (p==rk||p==qu) { return true } if (p!=0) { tc=8 } else { tc=tc+1 } }
+    tc = c - 1
+    while (tc >= 0) { p = board[r*8+tc] if (p==rk||p==qu) { return true } if (p!=0) { tc=-1 } else { tc=tc-1 } }
+    tr = r + 1
+    while (tr < 8) { p = board[tr*8+c] if (p==rk||p==qu) { return true } if (p!=0) { tr=8 } else { tr=tr+1 } }
+    tr = r - 1
+    while (tr >= 0) { p = board[tr*8+c] if (p==rk||p==qu) { return true } if (p!=0) { tr=-1 } else { tr=tr-1 } }
+
+    // Bishop/Queen — diagonals
+    tr=r+1 tc=c+1
+    while (tr<8 && tc<8) { p=board[tr*8+tc] if (p==bi||p==qu) { return true } if (p!=0) { tr=8 } else { tr=tr+1 tc=tc+1 } }
+    tr=r+1 tc=c-1
+    while (tr<8 && tc>=0) { p=board[tr*8+tc] if (p==bi||p==qu) { return true } if (p!=0) { tr=8 } else { tr=tr+1 tc=tc-1 } }
+    tr=r-1 tc=c+1
+    while (tr>=0 && tc<8) { p=board[tr*8+tc] if (p==bi||p==qu) { return true } if (p!=0) { tr=-1 } else { tr=tr-1 tc=tc+1 } }
+    tr=r-1 tc=c-1
+    while (tr>=0 && tc>=0) { p=board[tr*8+tc] if (p==bi||p==qu) { return true } if (p!=0) { tr=-1 } else { tr=tr-1 tc=tc-1 } }
+
+    return false
+}
+
+// Test if moving fromSq->toSq leaves own king safe
+fn addIfLegal(int fromSq, int toSq) {
+    int savedFrom = board[fromSq]
+    int savedTo = board[toSq]
+    int savedWK = wKingPos
+    int savedBK = bKingPos
+    board[toSq] = board[fromSq]
+    board[fromSq] = 0
+    if (savedFrom == 6) { wKingPos = toSq }
+    if (savedFrom == -6) { bKingPos = toSq }
+    bool legal = true
+    if (whiteTurn && isAttacked(wKingPos, true)) { legal = false }
+    if (!whiteTurn && isAttacked(bKingPos, false)) { legal = false }
+    board[fromSq] = savedFrom
+    board[toSq] = savedTo
+    wKingPos = savedWK
+    bKingPos = savedBK
+    if (legal) { validMoves[toSq] = 1 }
+}
+
+// En passant legality check
+fn addEPLegal(int fromSq, int toSq, int capSq) {
+    int savedFrom = board[fromSq]
+    int savedTo = board[toSq]
+    int savedCap = board[capSq]
+    int savedWK = wKingPos
+    int savedBK = bKingPos
+    board[toSq] = board[fromSq]
+    board[fromSq] = 0
+    board[capSq] = 0
+    bool legal = true
+    if (whiteTurn && isAttacked(wKingPos, true)) { legal = false }
+    if (!whiteTurn && isAttacked(bKingPos, false)) { legal = false }
+    board[fromSq] = savedFrom
+    board[toSq] = savedTo
+    board[capSq] = savedCap
+    wKingPos = savedWK
+    bKingPos = savedBK
+    if (legal) { validMoves[toSq] = 1 }
+}
+
+// Sliding move generator
+fn genSlide(int sq, int r, int c, bool isW, int dr, int dc) {
+    int tr = r + dr
+    int tc = c + dc
+    bool blocked = false
+    while (tr >= 0 && tr < 8 && tc >= 0 && tc < 8 && !blocked) {
+        int toSq = tr * 8 + tc
+        int t = board[toSq]
+        if (t == 0) {
+            addIfLegal(sq, toSq)
+        } else {
+            if ((isW && t < 0) || (!isW && t > 0)) { addIfLegal(sq, toSq) }
+            blocked = true
+        }
+        tr = tr + dr
+        tc = tc + dc
+    }
+}
+
+// Generate all legal moves for piece at sq into validMoves[]
+fn generateMoves(int sq) {
+    for (int i = 0, i < 64, i = i + 1) { validMoves[i] = 0 }
+    int piece = board[sq]
+    int ap = absVal(piece)
+    bool isW = piece > 0
+    int r = (int)(sq / 8)
+    int c = sq % 8
+
+    if (ap == 1) {
+        // Pawn
+        int dir = -1
+        if (!isW) { dir = 1 }
+        int startRow = 6
+        if (!isW) { startRow = 1 }
+        int nr = r + dir
+        if (nr >= 0 && nr < 8) {
+            // Forward
+            if (board[nr * 8 + c] == 0) {
+                addIfLegal(sq, nr * 8 + c)
+                int nr2 = r + dir * 2
+                if (r == startRow && nr2 >= 0 && nr2 < 8 && board[nr2 * 8 + c] == 0) { addIfLegal(sq, nr2 * 8 + c) }
+            }
+            // Captures
+            if (c > 0) {
+                int t = board[nr * 8 + c - 1]
+                if ((isW && t < 0) || (!isW && t > 0)) { addIfLegal(sq, nr * 8 + c - 1) }
+                if (epSquare >= 0 && nr * 8 + c - 1 == epSquare) { addEPLegal(sq, epSquare, r * 8 + c - 1) }
+            }
+            if (c < 7) {
+                int t = board[nr * 8 + c + 1]
+                if ((isW && t < 0) || (!isW && t > 0)) { addIfLegal(sq, nr * 8 + c + 1) }
+                if (epSquare >= 0 && nr * 8 + c + 1 == epSquare) { addEPLegal(sq, epSquare, r * 8 + c + 1) }
+            }
+        }
+    }
+
+    if (ap == 3) {
+        // Knight
+        int nr = 0
+        int nc = 0
+        nr=r-2 nc=c-1 if (nr>=0&&nr<8&&nc>=0&&nc<8&&canMoveTo(nr*8+nc,isW)) { addIfLegal(sq,nr*8+nc) }
+        nr=r-2 nc=c+1 if (nr>=0&&nr<8&&nc>=0&&nc<8&&canMoveTo(nr*8+nc,isW)) { addIfLegal(sq,nr*8+nc) }
+        nr=r-1 nc=c-2 if (nr>=0&&nr<8&&nc>=0&&nc<8&&canMoveTo(nr*8+nc,isW)) { addIfLegal(sq,nr*8+nc) }
+        nr=r-1 nc=c+2 if (nr>=0&&nr<8&&nc>=0&&nc<8&&canMoveTo(nr*8+nc,isW)) { addIfLegal(sq,nr*8+nc) }
+        nr=r+1 nc=c-2 if (nr>=0&&nr<8&&nc>=0&&nc<8&&canMoveTo(nr*8+nc,isW)) { addIfLegal(sq,nr*8+nc) }
+        nr=r+1 nc=c+2 if (nr>=0&&nr<8&&nc>=0&&nc<8&&canMoveTo(nr*8+nc,isW)) { addIfLegal(sq,nr*8+nc) }
+        nr=r+2 nc=c-1 if (nr>=0&&nr<8&&nc>=0&&nc<8&&canMoveTo(nr*8+nc,isW)) { addIfLegal(sq,nr*8+nc) }
+        nr=r+2 nc=c+1 if (nr>=0&&nr<8&&nc>=0&&nc<8&&canMoveTo(nr*8+nc,isW)) { addIfLegal(sq,nr*8+nc) }
+    }
+
+    if (ap == 2 || ap == 5) {
+        // Rook or Queen — straight
+        genSlide(sq, r, c, isW, 0, 1)
+        genSlide(sq, r, c, isW, 0, -1)
+        genSlide(sq, r, c, isW, 1, 0)
+        genSlide(sq, r, c, isW, -1, 0)
+    }
+
+    if (ap == 4 || ap == 5) {
+        // Bishop or Queen — diagonal
+        genSlide(sq, r, c, isW, 1, 1)
+        genSlide(sq, r, c, isW, 1, -1)
+        genSlide(sq, r, c, isW, -1, 1)
+        genSlide(sq, r, c, isW, -1, -1)
+    }
+
+    if (ap == 6) {
+        // King — adjacent squares
+        for (int dr = -1, dr <= 1, dr = dr + 1) {
+            for (int dc = -1, dc <= 1, dc = dc + 1) {
+                if (dr != 0 || dc != 0) {
+                    int nr = r + dr
+                    int nc = c + dc
+                    if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8 && canMoveTo(nr*8+nc, isW)) {
+                        addIfLegal(sq, nr * 8 + nc)
+                    }
+                }
+            }
+        }
+        // Castling
+        if (isW && sq == 60 && !isAttacked(60, true)) {
+            if (wkCastle && board[61]==0 && board[62]==0 && !isAttacked(61, true)) { addIfLegal(sq, 62) }
+            if (wqCastle && board[59]==0 && board[58]==0 && board[57]==0 && !isAttacked(59, true)) { addIfLegal(sq, 58) }
+        }
+        if (!isW && sq == 4 && !isAttacked(4, false)) {
+            if (bkCastle && board[5]==0 && board[6]==0 && !isAttacked(5, false)) { addIfLegal(sq, 6) }
+            if (bqCastle && board[3]==0 && board[2]==0 && board[1]==0 && !isAttacked(3, false)) { addIfLegal(sq, 2) }
+        }
+    }
+}
+
+// Execute a move
+fn makeMove(int fromSq, int toSq) {
+    int piece = board[fromSq]
+    int ap = absVal(piece)
+    int fromRow = (int)(fromSq / 8)
+    int toRow = (int)(toSq / 8)
+    int fromCol = fromSq % 8
+    int toCol = toSq % 8
+
+    // En passant capture
+    if (ap == 1 && toSq == epSquare) {
+        board[fromRow * 8 + toCol] = 0
+    }
+
+    // Castling — move rook
+    if (ap == 6 && absVal(toCol - fromCol) == 2) {
+        if (toCol == 6) { board[fromRow*8+5] = board[fromRow*8+7] board[fromRow*8+7] = 0 }
+        if (toCol == 2) { board[fromRow*8+3] = board[fromRow*8+0] board[fromRow*8+0] = 0 }
+    }
+
+    // Move piece
+    board[toSq] = piece
+    board[fromSq] = 0
+
+    // Pawn promotion (auto queen)
+    if (piece == 1 && toRow == 0) { board[toSq] = 5 }
+    if (piece == -1 && toRow == 7) { board[toSq] = -5 }
+
+    // Update king positions
+    if (piece == 6) { wKingPos = toSq }
+    if (piece == -6) { bKingPos = toSq }
+
+    // Update castling rights
+    if (fromSq == 60) { wkCastle = false wqCastle = false }
+    if (fromSq == 4) { bkCastle = false bqCastle = false }
+    if (fromSq == 63 || toSq == 63) { wkCastle = false }
+    if (fromSq == 56 || toSq == 56) { wqCastle = false }
+    if (fromSq == 7 || toSq == 7) { bkCastle = false }
+    if (fromSq == 0 || toSq == 0) { bqCastle = false }
+
+    // Set en passant square
+    epSquare = -1
+    if (ap == 1 && absVal(toRow - fromRow) == 2) {
+        epSquare = (int)((fromRow + toRow) / 2) * 8 + fromCol
+    }
+
+    // Switch turns
+    whiteTurn = !whiteTurn
+}
+
+// Check for checkmate/stalemate
+fn checkGameState() {
+    inCheck = false
+    if (whiteTurn && isAttacked(wKingPos, true)) { inCheck = true }
+    if (!whiteTurn && isAttacked(bKingPos, false)) { inCheck = true }
+
+    bool hasMove = false
+    for (int sq = 0, sq < 64, sq = sq + 1) {
+        if (!hasMove) {
+            int p = board[sq]
+            bool ours = (whiteTurn && p > 0) || (!whiteTurn && p < 0)
+            if (ours) {
+                generateMoves(sq)
+                for (int j = 0, j < 64, j = j + 1) {
+                    if (validMoves[j] == 1) { hasMove = true }
+                }
+            }
+        }
+    }
+
+    if (!hasMove) {
+        gameOver = true
+        if (inCheck) {
+            if (whiteTurn) { print("Checkmate! Black wins!") }
+            if (!whiteTurn) { print("Checkmate! White wins!") }
+        } else {
+            print("Stalemate! Draw!")
+        }
+    }
+
+    // Clear selection after state check
+    for (int i = 0, i < 64, i = i + 1) { validMoves[i] = 0 }
+    selectedSq = -1
+}
+
+// ---- Drawing ----
+
+fn drawPiece(int piece, int sx, int sy) {
+    int ap = absVal(piece)
+    bool isW = piece > 0
+    int cx = sx + 35
+
+    // Outline color
+    int oR = 60
+    int oG = 45
+    int oB = 30
+    if (!isW) { oR = 180 oG = 170 oB = 155 }
+
+    // Fill color
+    int fR = 255
+    int fG = 245
+    int fB = 220
+    if (!isW) { fR = 55 fG = 40 fB = 30 }
+
+    if (ap == 1) {
+        // Pawn
+        renderer.SetColor(oR, oG, oB)
+        renderer.FillCircle(cx, sy+22, 12)
+        renderer.FillRect(cx-8, sy+32, 16, 14)
+        renderer.FillRect(cx-14, sy+46, 28, 12)
+        renderer.SetColor(fR, fG, fB)
+        renderer.FillCircle(cx, sy+22, 10)
+        renderer.FillRect(cx-6, sy+31, 12, 14)
+        renderer.FillRect(cx-12, sy+47, 24, 10)
+    }
+
+    if (ap == 2) {
+        // Rook
+        renderer.SetColor(oR, oG, oB)
+        renderer.FillRect(cx-16, sy+10, 10, 12)
+        renderer.FillRect(cx-4, sy+10, 8, 12)
+        renderer.FillRect(cx+6, sy+10, 10, 12)
+        renderer.FillRect(cx-14, sy+20, 28, 28)
+        renderer.FillRect(cx-16, sy+47, 32, 12)
+        renderer.SetColor(fR, fG, fB)
+        renderer.FillRect(cx-14, sy+12, 6, 8)
+        renderer.FillRect(cx-2, sy+12, 4, 8)
+        renderer.FillRect(cx+8, sy+12, 6, 8)
+        renderer.FillRect(cx-12, sy+21, 24, 25)
+        renderer.FillRect(cx-14, sy+48, 28, 10)
+    }
+
+    if (ap == 3) {
+        // Knight
+        renderer.SetColor(oR, oG, oB)
+        renderer.FillCircle(cx-4, sy+16, 12)
+        renderer.FillRect(cx-12, sy+8, 8, 12)
+        renderer.FillRect(cx-10, sy+26, 22, 22)
+        renderer.FillRect(cx-14, sy+46, 30, 12)
+        renderer.SetColor(fR, fG, fB)
+        renderer.FillCircle(cx-4, sy+16, 10)
+        renderer.FillRect(cx-10, sy+10, 4, 8)
+        renderer.FillRect(cx-8, sy+27, 18, 19)
+        renderer.FillRect(cx-12, sy+47, 26, 10)
+    }
+
+    if (ap == 4) {
+        // Bishop
+        renderer.SetColor(oR, oG, oB)
+        renderer.FillCircle(cx, sy+12, 6)
+        renderer.FillRect(cx-6, sy+18, 12, 10)
+        renderer.FillRect(cx-10, sy+26, 20, 22)
+        renderer.FillRect(cx-14, sy+46, 28, 12)
+        renderer.SetColor(fR, fG, fB)
+        renderer.FillCircle(cx, sy+12, 4)
+        renderer.FillRect(cx-4, sy+19, 8, 8)
+        renderer.FillRect(cx-8, sy+27, 16, 19)
+        renderer.FillRect(cx-12, sy+47, 24, 10)
+        // Sash
+        renderer.SetColor(oR, oG, oB)
+        renderer.DrawLine(cx-6, sy+36, cx+6, sy+28)
+    }
+
+    if (ap == 5) {
+        // Queen
+        renderer.SetColor(oR, oG, oB)
+        renderer.FillCircle(cx-12, sy+14, 6)
+        renderer.FillCircle(cx, sy+8, 6)
+        renderer.FillCircle(cx+12, sy+14, 6)
+        renderer.FillRect(cx-12, sy+18, 24, 30)
+        renderer.FillRect(cx-16, sy+46, 32, 12)
+        renderer.SetColor(fR, fG, fB)
+        renderer.FillCircle(cx-12, sy+14, 4)
+        renderer.FillCircle(cx, sy+8, 4)
+        renderer.FillCircle(cx+12, sy+14, 4)
+        renderer.FillRect(cx-10, sy+19, 20, 27)
+        renderer.FillRect(cx-14, sy+47, 28, 10)
+    }
+
+    if (ap == 6) {
+        // King
+        renderer.SetColor(oR, oG, oB)
+        renderer.FillRect(cx-3, sy+4, 6, 16)
+        renderer.FillRect(cx-9, sy+8, 18, 6)
+        renderer.FillRect(cx-12, sy+18, 24, 30)
+        renderer.FillRect(cx-16, sy+46, 32, 12)
+        renderer.SetColor(fR, fG, fB)
+        renderer.FillRect(cx-1, sy+6, 2, 12)
+        renderer.FillRect(cx-7, sy+10, 14, 2)
+        renderer.FillRect(cx-10, sy+19, 20, 27)
+        renderer.FillRect(cx-14, sy+47, 28, 10)
+    }
+}
+
+fn drawBoard() {
+    for (int r = 0, r < 8, r = r + 1) {
+        for (int c = 0, c < 8, c = c + 1) {
+            int x = BX + c * SQ
+            int y = BY + r * SQ
+            int sq = r * 8 + c
+
+            // Square color
+            if ((r + c) % 2 == 0) { renderer.SetColor(238, 216, 180) }
+            else { renderer.SetColor(180, 136, 98) }
+            renderer.FillRect(x, y, SQ, SQ)
+
+            // Check highlight
+            if (inCheck) {
+                if ((whiteTurn && sq == wKingPos) || (!whiteTurn && sq == bKingPos)) {
+                    renderer.SetColor(230, 70, 70)
+                    renderer.FillRect(x, y, SQ, SQ)
+                }
+            }
+
+            // Selected square
+            if (sq == selectedSq) {
+                renderer.SetColor(240, 240, 100)
+                renderer.FillRect(x, y, SQ, SQ)
+            }
+
+            // Piece
+            if (board[sq] != 0) { drawPiece(board[sq], x, y) }
+
+            // Valid move indicators
+            if (validMoves[sq] == 1) {
+                if (board[sq] == 0) {
+                    renderer.SetColor(80, 160, 80)
+                    renderer.FillCircle(x + 35, y + 35, 10)
+                } else {
+                    renderer.SetColor(220, 50, 50)
+                    renderer.DrawRect(x+2, y+2, 66, 66)
+                    renderer.DrawRect(x+3, y+3, 64, 64)
+                }
+            }
+        }
+    }
+
+    // Board border
+    renderer.SetColor(40, 30, 20)
+    renderer.DrawRect(BX-1, BY-1, SQ*8+2, SQ*8+2)
+    renderer.DrawRect(BX-2, BY-2, SQ*8+4, SQ*8+4)
+}
+
+fn drawUI() {
+    int ux = BX + SQ * 8 + 20
+
+    // Turn indicator
+    renderer.SetColor(40, 30, 20)
+    renderer.FillCircle(ux + 30, 60, 22)
+    if (whiteTurn) { renderer.SetColor(255, 245, 220) }
+    else { renderer.SetColor(55, 40, 30) }
+    renderer.FillCircle(ux + 30, 60, 20)
+
+    // Game over indicator
+    if (gameOver) {
+        renderer.SetColor(220, 50, 50)
+        renderer.FillRect(ux, 100, 60, 60)
+        renderer.SetColor(255, 255, 255)
+        renderer.FillRect(ux+8, 126, 44, 8)
+        if (inCheck) {
+            renderer.DrawLine(ux+12, 108, ux+48, 148)
+            renderer.DrawLine(ux+48, 108, ux+12, 148)
+        }
+    }
+
+    // Check indicator (when not game over)
+    if (inCheck && !gameOver) {
+        renderer.SetColor(220, 180, 50)
+        renderer.FillCircle(ux + 30, 120, 14)
+        renderer.SetColor(40, 30, 20)
+        renderer.FillRect(ux + 28, 110, 4, 14)
+        renderer.FillRect(ux + 28, 126, 4, 4)
+    }
+}
+
+// ---- Main Loop ----
+bool running = true
+print("Chess started! Click to play. ESC to quit.")
+
+while (running) {
+    while (SDL.PollEvent()) {
+        if (SDL.EventType == SDL.QUIT) { running = false }
+        if (SDL.EventType == SDL.KEYDOWN && SDL.KeyCode == Key.Escape) { running = false }
+
+        if (SDL.EventType == SDL.MOUSEBUTTONDOWN && !gameOver) {
+            int mx = SDL.MouseX
+            int my = SDL.MouseY
+            int col = (int)((mx - BX) / SQ)
+            int row = (int)((my - BY) / SQ)
+
+            if (col >= 0 && col < 8 && row >= 0 && row < 8) {
+                int clickSq = row * 8 + col
+
+                if (selectedSq >= 0 && validMoves[clickSq] == 1) {
+                    // Make the move
+                    makeMove(selectedSq, clickSq)
+                    selectedSq = -1
+                    for (int i = 0, i < 64, i = i + 1) { validMoves[i] = 0 }
+                    checkGameState()
+                } else {
+                    // Select piece
+                    int p = board[clickSq]
+                    bool ours = (whiteTurn && p > 0) || (!whiteTurn && p < 0)
+                    if (ours) {
+                        selectedSq = clickSq
+                        generateMoves(clickSq)
+                    } else {
+                        selectedSq = -1
+                        for (int i = 0, i < 64, i = i + 1) { validMoves[i] = 0 }
+                    }
+                }
+            }
+        }
+    }
+
+    // Render
+    renderer.Clear(48, 44, 40)
+    drawBoard()
+    drawUI()
+    renderer.Present()
+    SDL.Delay(16)
+}
+
+renderer.Destroy()
+window.Close()
+SDL.Quit()
+print("Game over!")

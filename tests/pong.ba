@@ -1,0 +1,157 @@
+using System
+using System.Graphics
+
+// ---- Pong Game ----
+Window window = new Window("Bassalt Pong", 800, 600)
+Renderer renderer = window.CreateRenderer()
+
+// Audio
+AudioDevice audio = new AudioDevice(44100, 1)
+
+// Paddles
+int paddleW = 15
+int paddleH = 80
+float paddleSpeed = 400.0
+
+float leftY = 260.0
+float rightY = 260.0
+
+// Ball
+float ballX = 400.0
+float ballY = 300.0
+float ballVX = 250.0
+float ballVY = 180.0
+int ballSize = 12
+
+// Score
+int leftScore = 0
+int rightScore = 0
+
+// Game state
+bool running = true
+int lastTick = SDL.GetTicks()
+
+print("Pong started!")
+print("Left paddle: W/S keys")
+print("Right paddle: Up/Down keys")
+print("ESC to quit")
+
+while (running) {
+    // Events
+    while (SDL.PollEvent()) {
+        if (SDL.EventType == SDL.QUIT) { running = false }
+        if (SDL.EventType == SDL.KEYDOWN && SDL.KeyCode == Key.Escape) { running = false }
+    }
+
+    // Delta time (seconds)
+    int now = SDL.GetTicks()
+    float dt = (float)(now - lastTick) / 1000.0
+    lastTick = now
+
+    // Clamp dt to avoid spiral of death
+    if (dt > 0.05) { dt = 0.05 }
+
+    // Input — left paddle (W/S)
+    if (SDL.IsKeyDown(Key.W) && leftY > 0.0) { leftY = leftY - paddleSpeed * dt }
+    if (SDL.IsKeyDown(Key.S) && leftY < 520.0) { leftY = leftY + paddleSpeed * dt }
+
+    // Input — right paddle (Up/Down)
+    if (SDL.IsKeyDown(Key.Up) && rightY > 0.0) { rightY = rightY - paddleSpeed * dt }
+    if (SDL.IsKeyDown(Key.Down) && rightY < 520.0) { rightY = rightY + paddleSpeed * dt }
+
+    // Clamp paddles
+    if (leftY < 0.0) { leftY = 0.0 }
+    if (leftY > 520.0) { leftY = 520.0 }
+    if (rightY < 0.0) { rightY = 0.0 }
+    if (rightY > 520.0) { rightY = 520.0 }
+
+    // Ball movement
+    ballX = ballX + ballVX * dt
+    ballY = ballY + ballVY * dt
+
+    // Ball — top/bottom bounce
+    if (ballY <= 0.0) { ballY = 0.0 ballVY = -ballVY audio.PlayTone(600, 50, 0.1) }
+    if (ballY >= 588.0) { ballY = 588.0 ballVY = -ballVY audio.PlayTone(600, 50, 0.1) }
+
+    // Ball — left paddle collision
+    float leftPaddleRight = 30.0
+    if (ballX <= leftPaddleRight && ballX >= 10.0 && ballY + (float)ballSize >= leftY && ballY <= leftY + (float)paddleH) {
+        ballX = leftPaddleRight
+        ballVX = -ballVX
+        float hitPos = (ballY - leftY) / (float)paddleH
+        ballVY = (hitPos - 0.5) * 500.0
+        audio.PlayTone(800, 50, 0.15)
+    }
+
+    // Ball — right paddle collision
+    float rightPaddleLeft = 770.0
+    if (ballX + (float)ballSize >= rightPaddleLeft && ballX <= 785.0 && ballY + (float)ballSize >= rightY && ballY <= rightY + (float)paddleH) {
+        ballX = rightPaddleLeft - (float)ballSize
+        ballVX = -ballVX
+        float hitPos = (ballY - rightY) / (float)paddleH
+        ballVY = (hitPos - 0.5) * 500.0
+        audio.PlayTone(800, 50, 0.15)
+    }
+
+    // Ball — scoring
+    if (ballX < -20.0) {
+        rightScore = rightScore + 1
+        ballX = 400.0
+        ballY = 300.0
+        ballVX = 250.0
+        ballVY = 180.0
+        audio.PlayTone(300, 200, 0.2)
+    }
+    if (ballX > 820.0) {
+        leftScore = leftScore + 1
+        ballX = 400.0
+        ballY = 300.0
+        ballVX = -250.0
+        ballVY = -180.0
+        audio.PlayTone(300, 200, 0.2)
+    }
+
+    // ---- Render ----
+    renderer.Clear(Color.Black)
+
+    // Center line
+    renderer.SetColor(Color.DarkGray)
+    for (int i = 0, i < 600, i = i + 20) {
+        renderer.FillRect(398, i, 4, 10)
+    }
+
+    // Left paddle
+    renderer.SetColor(Color.White)
+    renderer.FillRect(15, (int)leftY, paddleW, paddleH)
+
+    // Right paddle
+    renderer.FillRect(770, (int)rightY, paddleW, paddleH)
+
+    // Ball
+    renderer.SetColor(Color.Yellow)
+    renderer.FillRect((int)ballX, (int)ballY, ballSize, ballSize)
+
+    // Score display — left side dots
+    renderer.SetColor(Color.Cyan)
+    for (int i = 0, i < leftScore, i = i + 1) {
+        renderer.FillCircle(350 - i * 20, 20, 6)
+    }
+
+    // Score display — right side dots
+    renderer.SetColor(Color.Magenta)
+    for (int i = 0, i < rightScore, i = i + 1) {
+        renderer.FillCircle(450 + i * 20, 20, 6)
+    }
+
+    renderer.Present()
+
+    // Frame cap ~60fps
+    SDL.Delay(1)
+}
+
+audio.Close()
+renderer.Destroy()
+window.Close()
+SDL.Quit()
+print($"Final score: {leftScore} - {rightScore}")
+print("Game over!")

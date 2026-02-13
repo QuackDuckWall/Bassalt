@@ -1,0 +1,28 @@
+# Build artifacts
+*.exe
+*.__build.ts
+src/runtime/sdl2_data.ts
+
+# SDL2 (user installs separately)
+SDL2.dll
+libSDL2.dylib
+libSDL2*.so*
+
+# Deno
+.deno/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Claude
+.claude/
+
+# Temp
+*.tmp
+*.log

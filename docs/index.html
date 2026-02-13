@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bassalt Language Documentation</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #0d1117; color: #c9d1d9; line-height: 1.7; }
+  .container { max-width: 860px; margin: 0 auto; padding: 40px 20px; }
+  h1 { color: #e6edf3; font-size: 1.8em; margin-bottom: 5px; }
+  h1 small { color: #8b949e; font-weight: 400; font-size: 0.5em; }
+  h2 { color: #58a6ff; margin: 50px 0 15px; padding-bottom: 8px; border-bottom: 1px solid #21262d; font-size: 1.4em; }
+  h3 { color: #d2a8ff; margin: 30px 0 10px; font-size: 1.1em; }
+  h4 { color: #7ee787; margin: 20px 0 8px; font-size: 1em; }
+  p { margin: 8px 0; }
+  pre { background: #161b22; border: 1px solid #30363d; border-radius: 6px; padding: 14px; margin: 10px 0 16px; overflow-x: auto; font-size: 0.88em; }
+  code { font-family: 'Cascadia Code', 'Fira Code', Consolas, monospace; }
+  pre code { color: #e6edf3; }
+  p code, li code, td code { background: #1c2128; padding: 2px 6px; border-radius: 4px; color: #e6edf3; font-size: 0.9em; }
+  .kw { color: #ff7b72; } .str { color: #a5d6ff; } .num { color: #79c0ff; }
+  .cm { color: #6e7681; font-style: italic; } .fn { color: #d2a8ff; } .ty { color: #7ee787; }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 0.92em; }
+  th, td { padding: 8px 12px; text-align: left; border: 1px solid #30363d; }
+  th { background: #161b22; color: #58a6ff; }
+  ul, ol { margin: 8px 0 8px 24px; }
+  li { margin: 4px 0; }
+  nav { background: #161b22; border-bottom: 1px solid #30363d; padding: 10px 0; position: sticky; top: 0; z-index: 100; }
+  nav .inner { max-width: 860px; margin: 0 auto; padding: 0 20px; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+  nav a { color: #8b949e; text-decoration: none; font-size: 0.85em; } nav a:hover { color: #58a6ff; }
+  nav .logo { color: #e6edf3; font-weight: 700; font-size: 1em; margin-right: 10px; }
+  .toc { background: #161b22; border: 1px solid #30363d; border-radius: 6px; padding: 16px 20px; margin: 20px 0; }
+  .toc a { color: #58a6ff; text-decoration: none; display: block; padding: 3px 0; font-size: 0.92em; }
+  .toc a:hover { text-decoration: underline; }
+  .toc .sub { padding-left: 16px; color: #8b949e; }
+  .note { background: #1c2128; border-left: 3px solid #58a6ff; padding: 10px 14px; margin: 12px 0; border-radius: 0 6px 6px 0; font-size: 0.92em; }
+  .warn { border-left-color: #d29922; }
+  hr { border: none; border-top: 1px solid #21262d; margin: 40px 0; }
+</style>
+</head>
+<body>
+
+<nav>
+<div class="inner">
+  <span class="logo">Bassalt Docs</span>
+  <a href="#types">Types</a>
+  <a href="#operators">Operators</a>
+  <a href="#control">Control Flow</a>
+  <a href="#functions">Functions</a>
+  <a href="#classes">Classes</a>
+  <a href="#collections">Collections</a>
+  <a href="#strings">Strings</a>
+  <a href="#stdlib">Stdlib</a>
+  <a href="#sdl2">SDL2</a>
+  <a href="#advanced">Advanced</a>
+  <a href="#cli">CLI</a>
+</div>
+</nav>
+
+<div class="container">
+
+<h1>Bassalt Language Reference <small>v1.0</small></h1>
+<p>Complete documentation for the Bassalt programming language.</p>
+
+<div class="toc">
+<strong>Contents</strong>
+<a href="#types">1. Types &amp; Variables</a>
+<a href="#operators">2. Operators</a>
+<a href="#control">3. Control Flow</a>
+<a href="#functions">4. Functions</a>
+<a href="#lambdas">5. Lambdas</a>
+<a href="#classes">6. Classes &amp; OOP</a>
+<a href="#inheritance">7. Inheritance &amp; Interfaces</a>
+<a href="#collections">8. Arrays &amp; Lists</a>
+<a href="#strings">9. Strings</a>
+<a href="#enums">10. Enums</a>
+<a href="#error-handling">11. Error Handling</a>
+<a href="#imports">12. Imports &amp; Modules</a>
+<a href="#stdlib">13. Standard Library</a>
+<a href="#coroutines">14. Coroutines</a>
+<a href="#sdl2">15. SDL2 Graphics</a>
+<a href="#sdl2-input">16. Input (Keyboard, Mouse, Gamepad)</a>
+<a href="#sdl2-audio">17. Audio</a>
+<a href="#sdl2-textures">18. Textures &amp; Sprites</a>
+<a href="#ffi">19. FFI (Foreign Function Interface)</a>
+<a href="#bitwise">20. Bitwise Operators</a>
+<a href="#advanced">21. Advanced Features</a>
+<a href="#cli">22. CLI &amp; Building</a>
+<a href="#errors-ref">23. Error Messages Reference</a>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="types">1. Types &amp; Variables</h2>
+
+<p>Bassalt is statically typed. Every variable has a type declared at creation.</p>
+
+<h3>Primitive Types</h3>
+<table>
+<tr><th>Type</th><th>Description</th><th>Example</th></tr>
+<tr><td><code>int</code></td><td>Integer (whole number)</td><td><code>int x = 10</code></td></tr>
+<tr><td><code>float</code></td><td>Floating-point number</td><td><code>float y = 3.14</code></td></tr>
+<tr><td><code>double</code></td><td>Double-precision float</td><td><code>double d = 3.14159265</code></td></tr>
+<tr><td><code>string</code></td><td>Text</td><td><code>string name = "Bassalt"</code></td></tr>
+<tr><td><code>char</code></td><td>Single character</td><td><code>char c = 'A'</code></td></tr>
+<tr><td><code>bool</code></td><td>Boolean (true/false)</td><td><code>bool flag = true</code></td></tr>
+</table>
+
+<h3>Variable Declarations</h3>
+<pre><code><span class="ty">int</span> x = <span class="num">10</span>                   <span class="cm">// typed declaration</span>
+<span class="ty">float</span> y = <span class="num">3.14</span>
+<span class="ty">string</span> name = <span class="str">"Bassalt"</span>
+<span class="kw">var</span> inferred = <span class="num">42</span>            <span class="cm">// type inferred from value</span>
+<span class="kw">const</span> PI = <span class="num">3.14159</span>           <span class="cm">// constant — cannot be reassigned</span>
+<span class="ty">int</span> count                     <span class="cm">// uninitialized — defaults to 0</span></code></pre>
+
+<h3>Type Casting</h3>
+<pre><code><span class="ty">float</span> f = (<span class="ty">float</span>)x            <span class="cm">// int → float</span>
+<span class="ty">int</span> i = (<span class="ty">int</span>)<span class="num">3.99</span>             <span class="cm">// float → int (truncates to 3)</span>
+<span class="ty">string</span> s = (<span class="ty">string</span>)<span class="num">42</span>         <span class="cm">// any → string</span>
+<span class="ty">bool</span> b = (<span class="ty">bool</span>)<span class="num">1</span>              <span class="cm">// truthy → bool</span></code></pre>
+
+<h3>Null</h3>
+<pre><code><span class="kw">var</span> nothing = <span class="kw">null</span></code></pre>
+
+<!-- ============================================================ -->
+<h2 id="operators">2. Operators</h2>
+
+<h3>Arithmetic</h3>
+<table>
+<tr><th>Operator</th><th>Description</th><th>Example</th></tr>
+<tr><td><code>+</code></td><td>Addition / string concatenation</td><td><code>3 + 4</code> → <code>7</code></td></tr>
+<tr><td><code>-</code></td><td>Subtraction / unary negation</td><td><code>10 - 3</code>, <code>-x</code></td></tr>
+<tr><td><code>*</code></td><td>Multiplication</td><td><code>4 * 5</code> → <code>20</code></td></tr>
+<tr><td><code>/</code></td><td>Division</td><td><code>10 / 3</code> → <code>3.33...</code></td></tr>
+<tr><td><code>%</code></td><td>Modulo (remainder)</td><td><code>10 % 3</code> → <code>1</code></td></tr>
+</table>
+
+<h3>Comparison</h3>
+<table>
+<tr><th>Operator</th><th>Description</th></tr>
+<tr><td><code>==</code></td><td>Equal to</td></tr>
+<tr><td><code>!=</code></td><td>Not equal to</td></tr>
+<tr><td><code>&lt;</code>, <code>&gt;</code></td><td>Less than, greater than</td></tr>
+<tr><td><code>&lt;=</code>, <code>&gt;=</code></td><td>Less/greater than or equal</td></tr>
+</table>
+
+<h3>Logical</h3>
+<table>
+<tr><th>Operator</th><th>Description</th><th>Example</th></tr>
+<tr><td><code>&&</code></td><td>Logical AND</td><td><code>x > 0 && x < 10</code></td></tr>
+<tr><td><code>||</code></td><td>Logical OR</td><td><code>x == 0 || x == 1</code></td></tr>
+<tr><td><code>!</code></td><td>Logical NOT</td><td><code>!flag</code></td></tr>
+</table>
+
+<h3>Assignment</h3>
+<pre><code>x = <span class="num">10</span>                        <span class="cm">// assign</span>
+arr[<span class="num">0</span>] = <span class="num">99</span>                   <span class="cm">// array element</span>
+obj.name = <span class="str">"new"</span>              <span class="cm">// property</span></code></pre>
+
+<h3>Ternary</h3>
+<pre><code><span class="kw">var</span> result = x > <span class="num">5</span> ? <span class="str">"big"</span> : <span class="str">"small"</span></code></pre>
+
+<!-- ============================================================ -->
+<h2 id="control">3. Control Flow</h2>
+
+<h3>If / Else If / Else</h3>
+<pre><code><span class="kw">if</span> (x > <span class="num">10</span>) {
+    <span class="fn">print</span>(<span class="str">"large"</span>)
+} <span class="kw">else if</span> (x > <span class="num">5</span>) {
+    <span class="fn">print</span>(<span class="str">"medium"</span>)
+} <span class="kw">else</span> {
+    <span class="fn">print</span>(<span class="str">"small"</span>)
+}</code></pre>
+
+<h3>While Loop</h3>
+<pre><code><span class="kw">while</span> (count > <span class="num">0</span>) {
+    <span class="fn">print</span>(count)
+    count = count - <span class="num">1</span>
+}</code></pre>
+
+<h3>For Loop</h3>
+<p>Uses commas to separate init, condition, and update (not semicolons).</p>
+<pre><code><span class="kw">for</span> (<span class="ty">int</span> i = <span class="num">0</span>, i < <span class="num">10</span>, i = i + <span class="num">1</span>) {
+    <span class="fn">print</span>(i)
+}</code></pre>
+
+<h3>Foreach</h3>
+<pre><code><span class="ty">int</span>[] items = [<span class="num">10</span>, <span class="num">20</span>, <span class="num">30</span>]
+<span class="kw">foreach</span> (<span class="kw">var</span> item <span class="kw">in</span> items) {
+    <span class="fn">print</span>(item)
+}</code></pre>
+
+<h3>Switch / Case</h3>
+<p>Each case requires a block <code>{ }</code>. No fall-through.</p>
+<pre><code><span class="kw">switch</span> (color) {
+    <span class="kw">case</span> <span class="num">0</span>: { <span class="fn">print</span>(<span class="str">"red"</span>) }
+    <span class="kw">case</span> <span class="num">1</span>: { <span class="fn">print</span>(<span class="str">"green"</span>) }
+    <span class="kw">default</span>: { <span class="fn">print</span>(<span class="str">"unknown"</span>) }
+}</code></pre>
+
+<!-- ============================================================ -->
+<h2 id="functions">4. Functions</h2>
+
+<h3>Declaration</h3>
+<pre><code><span class="kw">fn</span> <span class="fn">add</span>(<span class="ty">int</span> a, <span class="ty">int</span> b) <span class="ty">int</span> {
+    <span class="kw">return</span> a + b
+}</code></pre>
+
+<h3>No Return Type</h3>
+<pre><code><span class="kw">fn</span> <span class="fn">greet</span>(<span class="ty">string</span> name) {
+    <span class="fn">print</span>(<span class="str">$"Hello, {name}!"</span>)
+}</code></pre>
+
+<h3>Calling</h3>
+<pre><code><span class="kw">var</span> result = <span class="fn">add</span>(<span class="num">3</span>, <span class="num">7</span>)
+<span class="fn">greet</span>(<span class="str">"World"</span>)</code></pre>
+
+<h3>Recursion</h3>
+<pre><code><span class="kw">fn</span> <span class="fn">fib</span>(<span class="ty">int</span> n) <span class="ty">int</span> {
+    <span class="kw">if</span> (n <= <span class="num">1</span>) { <span class="kw">return</span> n }
+    <span class="kw">return</span> <span class="fn">fib</span>(n - <span class="num">1</span>) + <span class="fn">fib</span>(n - <span class="num">2</span>)
+}</code></pre>
+
+<!-- ============================================================ -->
+<h2 id="lambdas">5. Lambdas</h2>
+
+<p>Arrow functions create anonymous functions as values.</p>
+
+<h3>Single Expression</h3>
+<pre><code><span class="kw">var</span> twice = (x) => x * <span class="num">2</span>
+<span class="fn">print</span>(<span class="fn">twice</span>(<span class="num">5</span>))   <span class="cm">// 10</span></code></pre>
+
+<h3>Block Body</h3>
+<pre><code><span class="kw">var</span> greet = (name) => {
+    <span class="kw">return</span> <span class="str">$"Hello, {name}!"</span>
+}</code></pre>
+
+<h3>With Collection Methods</h3>
+<pre><code><span class="kw">var</span> doubled = nums.<span class="fn">Map</span>((x) => x * <span class="num">2</span>)
+<span class="kw">var</span> evens = nums.<span class="fn">Filter</span>((x) => x % <span class="num">2</span> == <span class="num">0</span>)
+<span class="kw">var</span> sum = nums.<span class="fn">Reduce</span>((a, b) => a + b, <span class="num">0</span>)</code></pre>
+
+<!-- ============================================================ -->
+<h2 id="classes">6. Classes &amp; OOP</h2>
+
+<h3>Basic Class</h3>
+<pre><code><span class="kw">class</span> <span class="ty">Person</span> {
+    <span class="ty">string</span> name
+    <span class="ty">int</span> age
+
+    <span class="fn">Person</span>(<span class="ty">string</span> name, <span class="ty">int</span> age) {
+        <span class="kw">this</span>.name = name
+        <span class="kw">this</span>.age = age
+    }
+
+    <span class="kw">fn</span> <span class="fn">greet</span>() <span class="ty">string</span> {
+        <span class="kw">return</span> <span class="str">$"Hi, I'm {this.name}"</span>
+    }
+}
+
+<span class="ty">Person</span> p = <span class="kw">new</span> <span class="ty">Person</span>(<span class="str">"Alice"</span>, <span class="num">30</span>)
+<span class="fn">print</span>(p.<span class="fn">greet</span>())</code></pre>
+
+<h3>Constructor Overloading</h3>
+<pre><code><span class="kw">class</span> <span class="ty">Point</span> {
+    <span class="ty">float</span> x
+    <span class="ty">float</span> y
+    <span class="fn">Point</span>(<span class="ty">float</span> x, <span class="ty">float</span> y) { <span class="kw">this</span>.x = x  <span class="kw">this</span>.y = y }
+    <span class="fn">Point</span>() { <span class="kw">this</span>.x = <span class="num">0.0</span>  <span class="kw">this</span>.y = <span class="num">0.0</span> }
+}</code></pre>
+
+<h3>Method Overloading</h3>
+<pre><code><span class="kw">fn</span> <span class="fn">log</span>(<span class="ty">string</span> msg) { <span class="fn">print</span>(msg) }
+<span class="kw">fn</span> <span class="fn">log</span>(<span class="ty">string</span> level, <span class="ty">string</span> msg) { <span class="fn">print</span>(<span class="str">$"[{level}] {msg}"</span>) }</code></pre>
+
+<h3>Static Members</h3>
+<pre><code><span class="kw">class</span> <span class="ty">MathUtils</span> {
+    <span class="kw">static</span> <span class="ty">float</span> PI = <span class="num">3.14159</span>
+    <span class="kw">static fn</span> <span class="fn">square</span>(<span class="ty">float</span> x) <span class="ty">float</span> { <span class="kw">return</span> x * x }
+}
+<span class="fn">print</span>(<span class="ty">MathUtils</span>.PI)
+<span class="fn">print</span>(<span class="ty">MathUtils</span>.<span class="fn">square</span>(<span class="num">5.0</span>))</code></pre>
+
+<h3>Properties (Getters/Setters)</h3>
+<pre><code><span class="cm">// Auto-implemented</span>
+<span class="ty">int</span> Score { <span class="kw">get set</span> }
+
+<span class="cm">// Custom</span>
+<span class="ty">float</span> Fahrenheit {
+    <span class="kw">get</span> { <span class="kw">return this</span>.celsius * <span class="num">1.8</span> + <span class="num">32.0</span> }
+    <span class="kw">set</span> { <span class="kw">this</span>.celsius = (value - <span class="num">32.0</span>) / <span class="num">1.8</span> }
+}</code></pre>
+<p><code>value</code> is the implicit parameter inside a setter body.</p>
+
+<h3>Default Field Values</h3>
+<pre><code><span class="kw">class</span> <span class="ty">Counter</span> {
+    <span class="ty">int</span> count = <span class="num">0</span>
+    <span class="kw">fn</span> <span class="fn">increment</span>() { <span class="kw">this</span>.count = <span class="kw">this</span>.count + <span class="num">1</span> }
+}</code></pre>
+
+<!-- ============================================================ -->
+<h2 id="inheritance">7. Inheritance &amp; Interfaces</h2>
+
+<h3>Inheritance</h3>
+<pre><code><span class="kw">class</span> <span class="ty">Animal</span> {
+    <span class="ty">string</span> name
+    <span class="fn">Animal</span>(<span class="ty">string</span> name) { <span class="kw">this</span>.name = name }
+    <span class="kw">fn</span> <span class="fn">speak</span>() <span class="ty">string</span> { <span class="kw">return</span> <span class="str">"..."</span> }
+}
+
+<span class="kw">class</span> <span class="ty">Dog</span> <span class="kw">extends</span> <span class="ty">Animal</span> {
+    <span class="fn">Dog</span>(<span class="ty">string</span> name) { <span class="fn">super</span>(name) }
+    <span class="kw">override fn</span> <span class="fn">speak</span>() <span class="ty">string</span> { <span class="kw">return</span> <span class="str">$"{this.name} barks!"</span> }
+}</code></pre>
+
+<h3>Polymorphism</h3>
+<pre><code><span class="ty">Animal</span> a = <span class="kw">new</span> <span class="ty">Dog</span>(<span class="str">"Rex"</span>)
+<span class="fn">print</span>(a.<span class="fn">speak</span>())  <span class="cm">// "Rex barks!" — calls Dog's version</span></code></pre>
+
+<h3>Calling Parent Methods</h3>
+<pre><code><span class="kw">override fn</span> <span class="fn">speak</span>() <span class="ty">string</span> {
+    <span class="kw">var</span> parentSound = <span class="kw">base</span>.<span class="fn">speak</span>()
+    <span class="kw">return</span> <span class="str">$"{parentSound} (but louder)"</span>
+}</code></pre>
+
+<h3>Abstract Classes</h3>
+<pre><code><span class="kw">abstract class</span> <span class="ty">Shape</span> {
+    <span class="kw">abstract fn</span> <span class="fn">area</span>() <span class="ty">float</span>     <span class="cm">// no body — subclass must implement</span>
+    <span class="kw">fn</span> <span class="fn">describe</span>() <span class="ty">string</span> { <span class="kw">return</span> <span class="str">"A shape"</span> }  <span class="cm">// concrete method</span>
+}</code></pre>
+<p>Abstract classes cannot be instantiated directly.</p>
+
+<h3>Interfaces</h3>
+<pre><code><span class="kw">interface</span> <span class="ty">IDrawable</span> {
+    <span class="kw">fn</span> <span class="fn">draw</span>() <span class="ty">string</span>
+}
+
+<span class="kw">class</span> <span class="ty">Circle</span> <span class="kw">extends</span> <span class="ty">Shape</span> <span class="kw">implements</span> <span class="ty">IDrawable</span> {
+    <span class="kw">override fn</span> <span class="fn">area</span>() <span class="ty">float</span> { <span class="kw">return</span> <span class="num">3.14</span> * r * r }
+    <span class="kw">fn</span> <span class="fn">draw</span>() <span class="ty">string</span> { <span class="kw">return</span> <span class="str">"Drawing circle"</span> }
+}</code></pre>
+
+<h3>Generics</h3>
+<pre><code><span class="kw">class</span> <span class="ty">Stack</span>&lt;<span class="ty">T</span>&gt; {
+    <span class="kw">var</span> items = []
+    <span class="kw">fn</span> <span class="fn">push</span>(<span class="kw">var</span> item) { <span class="kw">this</span>.items.<span class="fn">push</span>(item) }
+    <span class="kw">fn</span> <span class="fn">pop</span>() <span class="kw">var</span> { <span class="kw">return this</span>.items.<span class="fn">pop</span>() }
+}
+<span class="ty">Stack</span>&lt;<span class="ty">int</span>&gt; s = <span class="kw">new</span> <span class="ty">Stack</span>&lt;<span class="ty">int</span>&gt;()</code></pre>
+
+<!-- ============================================================ -->
+<h2 id="collections">8. Arrays &amp; Lists</h2>
+
+<h3>Arrays</h3>
+<pre><code><span class="ty">int</span>[] nums = [<span class="num">1</span>, <span class="num">2</span>, <span class="num">3</span>, <span class="num">4</span>, <span class="num">5</span>]
+nums[<span class="num">0</span>] = <span class="num">99</span>              <span class="cm">// element assignment</span>
+<span class="fn">print</span>(nums.length)          <span class="cm">// 5</span>
+nums.<span class="fn">push</span>(<span class="num">6</span>)               <span class="cm">// add element</span>
+<span class="kw">var</span> last = nums.<span class="fn">pop</span>()      <span class="cm">// remove last</span></code></pre>
+
+<h4>Array Methods</h4>
+<table>
+<tr><th>Method</th><th>Description</th></tr>
+<tr><td><code>.length</code></td><td>Number of elements</td></tr>
+<tr><td><code>.push(val)</code></td><td>Add to end</td></tr>
+<tr><td><code>.pop()</code></td><td>Remove from end</td></tr>
+<tr><td><code>.indexOf(val)</code></td><td>Find index (-1 if not found)</td></tr>
+<tr><td><code>.contains(val)</code></td><td>Check existence</td></tr>
+<tr><td><code>.reverse()</code></td><td>Reverse in-place</td></tr>
+<tr><td><code>.removeAt(idx)</code></td><td>Remove at index</td></tr>
+</table>
+
+<h3>Lists</h3>
+<pre><code><span class="ty">List</span>&lt;<span class="ty">int</span>&gt; nums = <span class="kw">new</span> <span class="ty">List</span>&lt;<span class="ty">int</span>&gt;()
+nums.<span class="fn">Add</span>(<span class="num">10</span>)
+nums.<span class="fn">Add</span>(<span class="num">20</span>)
+<span class="fn">print</span>(nums.Count)            <span class="cm">// 2</span></code></pre>
+
+<h4>List Methods</h4>
+<table>
+<tr><th>Method</th><th>Description</th></tr>
+<tr><td><code>.Count</code></td><td>Number of elements</td></tr>
+<tr><td><code>.Add(val)</code></td><td>Add element</td></tr>
+<tr><td><code>.Remove(val)</code></td><td>Remove first occurrence</td></tr>
+<tr><td><code>.RemoveAt(idx)</code></td><td>Remove at index</td></tr>
+<tr><td><code>.Contains(val)</code></td><td>Check existence</td></tr>
+<tr><td><code>.IndexOf(val)</code></td><td>Find index</td></tr>
+<tr><td><code>.Clear()</code></td><td>Remove all elements</td></tr>
+<tr><td><code>.Sort()</code></td><td>Sort in-place</td></tr>
+<tr><td><code>.Reverse()</code></td><td>Reverse in-place</td></tr>
+<tr><td><code>.ToArray()</code></td><td>Convert to array</td></tr>
+<tr><td><code>.AddRange(arr)</code></td><td>Add all from another collection</td></tr>
+</table>
+
+<h3>Functional Operations</h3>
+<p>Requires <code>using System.Collections</code>.</p>
+<pre><code>nums.<span class="fn">Map</span>((x) => x * <span class="num">2</span>)        <span class="cm">// transform each</span>
+nums.<span class="fn">Filter</span>((x) => x > <span class="num">3</span>)     <span class="cm">// keep matching</span>
+nums.<span class="fn">Reduce</span>((a,b) => a+b, <span class="num">0</span>)  <span class="cm">// fold to single value</span>
+nums.<span class="fn">Sum</span>()                     <span class="cm">// sum all numbers</span>
+nums.<span class="fn">Min</span>() / nums.<span class="fn">Max</span>()       <span class="cm">// min/max</span>
+nums.<span class="fn">Average</span>()                 <span class="cm">// arithmetic mean</span>
+nums.<span class="fn">Any</span>()                     <span class="cm">// true if not empty</span>
+nums.<span class="fn">Distinct</span>()                <span class="cm">// remove duplicates</span>
+nums.<span class="fn">Take</span>(<span class="num">3</span>)                   <span class="cm">// first 3 elements</span>
+nums.<span class="fn">Skip</span>(<span class="num">2</span>)                   <span class="cm">// skip first 2</span>
+nums.<span class="fn">OrderBy</span>((x) => x)        <span class="cm">// sort by key</span></code></pre>
+
+<h3>Multi-Dimensional Arrays</h3>
+<pre><code><span class="ty">int</span>[][] matrix = [[<span class="num">1</span>,<span class="num">2</span>],[<span class="num">3</span>,<span class="num">4</span>]]
+<span class="fn">print</span>(matrix[<span class="num">0</span>][<span class="num">1</span>])    <span class="cm">// 2</span></code></pre>
+
+<!-- ============================================================ -->
+<h2 id="strings">9. Strings</h2>
+
+<h3>String Interpolation</h3>
+<pre><code><span class="fn">print</span>(<span class="str">$"Hello {name}, {2 + 3} is five"</span>)</code></pre>
+
+<h3>Escape Sequences</h3>
+<table>
+<tr><th>Sequence</th><th>Meaning</th></tr>
+<tr><td><code>\n</code></td><td>Newline</td></tr>
+<tr><td><code>\t</code></td><td>Tab</td></tr>
+<tr><td><code>\\</code></td><td>Backslash</td></tr>
+<tr><td><code>\"</code></td><td>Double quote</td></tr>
+</table>
+
+<h3>String Methods</h3>
+<table>
+<tr><th>Method</th><th>Returns</th><th>Description</th></tr>
+<tr><td><code>.length</code></td><td><code>int</code></td><td>Character count</td></tr>
+<tr><td><code>.toUpper()</code></td><td><code>string</code></td><td>Uppercase copy</td></tr>
+<tr><td><code>.toLower()</code></td><td><code>string</code></td><td>Lowercase copy</td></tr>
+<tr><td><code>.trim()</code></td><td><code>string</code></td><td>Remove leading/trailing whitespace</td></tr>
+<tr><td><code>.contains(str)</code></td><td><code>bool</code></td><td>Check if contains substring</td></tr>
+<tr><td><code>.indexOf(str)</code></td><td><code>int</code></td><td>Find position (-1 if not found)</td></tr>
+<tr><td><code>.substring(start, len?)</code></td><td><code>string</code></td><td>Extract portion</td></tr>
+<tr><td><code>.replace(old, new)</code></td><td><code>string</code></td><td>Replace first occurrence</td></tr>
+<tr><td><code>.split(sep)</code></td><td><code>string[]</code></td><td>Split into array</td></tr>
+<tr><td><code>.charAt(idx)</code></td><td><code>char</code></td><td>Character at position</td></tr>
+<tr><td><code>.startsWith(str)</code></td><td><code>bool</code></td><td>Check prefix</td></tr>
+<tr><td><code>.endsWith(str)</code></td><td><code>bool</code></td><td>Check suffix</td></tr>
+<tr><td><code>.PadLeft(len, ch?)</code></td><td><code>string</code></td><td>Pad from left</td></tr>
+<tr><td><code>.PadRight(len, ch?)</code></td><td><code>string</code></td><td>Pad from right</td></tr>
+<tr><td><code>.Repeat(n)</code></td><td><code>string</code></td><td>Repeat n times</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="enums">10. Enums</h2>
+
+<pre><code><span class="kw">enum</span> <span class="ty">Direction</span> { North, East, South, West }
+<span class="fn">print</span>(<span class="ty">Direction</span>.North)   <span class="cm">// 0</span>
+<span class="fn">print</span>(<span class="ty">Direction</span>.East)    <span class="cm">// 1</span>
+
+<span class="cm">// Custom values</span>
+<span class="kw">enum</span> <span class="ty">Status</span> { OK = <span class="num">200</span>, NotFound = <span class="num">404</span>, Error = <span class="num">500</span> }</code></pre>
+
+<!-- ============================================================ -->
+<h2 id="error-handling">11. Error Handling</h2>
+
+<pre><code><span class="kw">try</span> {
+    <span class="kw">var</span> val = <span class="fn">toInt</span>(<span class="str">"not_a_number"</span>)
+} <span class="kw">catch</span> (err) {
+    <span class="fn">print</span>(<span class="str">$"Caught: {err}"</span>)
+}</code></pre>
+<p>The catch parameter receives the error message as a string.</p>
+
+<!-- ============================================================ -->
+<h2 id="imports">12. Imports &amp; Modules</h2>
+
+<h3>File Imports</h3>
+<pre><code><span class="kw">import</span> <span class="str">"math.ba"</span>        <span class="cm">// inlines the file at compile time</span>
+<span class="kw">import</span> <span class="str">"utils/helpers.ba"</span></code></pre>
+<p>Paths are relative to the importing file. Circular imports are prevented.</p>
+
+<h3>Namespace Imports</h3>
+<pre><code><span class="kw">using</span> System              <span class="cm">// Math, Console, Environment, etc.</span>
+<span class="kw">using</span> System.IO           <span class="cm">// File, Directory, Path</span>
+<span class="kw">using</span> System.Collections  <span class="cm">// Dictionary, array/string extras</span>
+<span class="kw">using</span> System.Graphics     <span class="cm">// SDL2 game development</span></code></pre>
+
+<!-- ============================================================ -->
+<h2 id="stdlib">13. Standard Library</h2>
+
+<h3><code>using System</code></h3>
+
+<h4>Math</h4>
+<p>All standard math functions: <code>Math.PI</code>, <code>Math.E</code>, <code>Math.sin(x)</code>, <code>Math.cos(x)</code>, <code>Math.tan(x)</code>, <code>Math.sqrt(x)</code>, <code>Math.abs(x)</code>, <code>Math.pow(x, y)</code>, <code>Math.floor(x)</code>, <code>Math.ceil(x)</code>, <code>Math.round(x)</code>, <code>Math.min(a, b)</code>, <code>Math.max(a, b)</code>, <code>Math.log(x)</code>, <code>Math.atan2(y, x)</code>, <code>Math.random()</code>.</p>
+<p>Extras: <code>Math.Clamp(val, min, max)</code>, <code>Math.Lerp(a, b, t)</code>, <code>Math.Sign(x)</code>.</p>
+
+<h4>Console</h4>
+<table>
+<tr><th>Method</th><th>Description</th></tr>
+<tr><td><code>Console.Write(text)</code></td><td>Print without newline</td></tr>
+<tr><td><code>Console.WriteLine(text)</code></td><td>Print with newline</td></tr>
+<tr><td><code>Console.ReadLine()</code></td><td>Read line from stdin</td></tr>
+<tr><td><code>Console.Clear()</code></td><td>Clear screen</td></tr>
+</table>
+
+<h4>Environment</h4>
+<p><code>Environment.CurrentDirectory</code>, <code>Environment.OSVersion</code>, <code>Environment.NewLine</code>, <code>Environment.TickCount</code>, <code>Environment.Exit(code)</code>, <code>Environment.GetEnvironmentVariable(name)</code>.</p>
+
+<h4>Convert</h4>
+<p><code>Convert.ToInt(val)</code>, <code>Convert.ToFloat(val)</code>, <code>Convert.ToString(val)</code>, <code>Convert.ToBool(val)</code>, <code>Convert.ToChar(val)</code>.</p>
+
+<h4>Stopwatch</h4>
+<pre><code><span class="kw">var</span> sw = Stopwatch.<span class="fn">StartNew</span>()
+<span class="cm">// ... work ...</span>
+sw.<span class="fn">Stop</span>()
+<span class="fn">print</span>(sw.ElapsedMilliseconds)</code></pre>
+
+<h4>DateTime</h4>
+<pre><code><span class="kw">var</span> now = DateTime.Now
+<span class="fn">print</span>(<span class="str">$"{now.Year}-{now.Month}-{now.Day}"</span>)</code></pre>
+
+<h3><code>using System.IO</code></h3>
+
+<h4>File</h4>
+<table>
+<tr><th>Method</th><th>Description</th></tr>
+<tr><td><code>File.ReadAllText(path)</code></td><td>Read entire file as string</td></tr>
+<tr><td><code>File.WriteAllText(path, text)</code></td><td>Write string to file</td></tr>
+<tr><td><code>File.Exists(path)</code></td><td>Check if file exists</td></tr>
+<tr><td><code>File.Delete(path)</code></td><td>Delete file</td></tr>
+<tr><td><code>File.ReadAllLines(path)</code></td><td>Read as array of lines</td></tr>
+<tr><td><code>File.AppendAllText(path, text)</code></td><td>Append to file</td></tr>
+<tr><td><code>File.Copy(src, dst)</code></td><td>Copy file</td></tr>
+</table>
+
+<h4>Directory</h4>
+<p><code>Directory.Exists(path)</code>, <code>Directory.CreateDirectory(path)</code>, <code>Directory.Delete(path)</code>, <code>Directory.GetFiles(path)</code>, <code>Directory.GetDirectories(path)</code>.</p>
+
+<h4>Path</h4>
+<p><code>Path.Combine(parts...)</code>, <code>Path.GetFileName(p)</code>, <code>Path.GetExtension(p)</code>, <code>Path.GetDirectoryName(p)</code>, <code>Path.GetFileNameWithoutExtension(p)</code>.</p>
+
+<h3><code>using System.Collections</code></h3>
+
+<h4>Dictionary</h4>
+<pre><code><span class="ty">Dictionary</span> d = <span class="kw">new</span> <span class="ty">Dictionary</span>()
+d.<span class="fn">Add</span>(<span class="str">"name"</span>, <span class="str">"Alice"</span>)
+d.<span class="fn">Get</span>(<span class="str">"name"</span>)             <span class="cm">// "Alice"</span>
+d.<span class="fn">ContainsKey</span>(<span class="str">"name"</span>)     <span class="cm">// true</span>
+d.Count                     <span class="cm">// 1</span>
+d.Keys                      <span class="cm">// ["name"]</span></code></pre>
+
+<!-- ============================================================ -->
+<h2 id="coroutines">14. Coroutines</h2>
+
+<p>Coroutines are functions that can pause and resume execution using <code>yield</code>.</p>
+
+<pre><code><span class="kw">coroutine</span> <span class="fn">counter</span>(<span class="ty">int</span> max) {
+    <span class="kw">for</span> (<span class="ty">int</span> i = <span class="num">0</span>, i < max, i = i + <span class="num">1</span>) {
+        <span class="kw">yield</span> i
+    }
+}
+
+<span class="kw">var</span> co = <span class="fn">__createCoroutine</span>(counter, <span class="num">5</span>)
+<span class="kw">while</span> (!co.IsDone) {
+    co.<span class="fn">Resume</span>()
+    <span class="kw">if</span> (!co.IsDone) { <span class="fn">print</span>(co.Value) }
+}</code></pre>
+
+<h4>Coroutine Properties</h4>
+<table>
+<tr><th>Property/Method</th><th>Description</th></tr>
+<tr><td><code>.Resume(val?)</code></td><td>Advance to next yield</td></tr>
+<tr><td><code>.Value</code></td><td>Current yielded value</td></tr>
+<tr><td><code>.IsDone</code></td><td>True if coroutine has finished</td></tr>
+</table>
+
+<h3>Co-Coroutines</h3>
+<pre><code><span class="kw">var</span> co = <span class="fn">__createCoCoroutine</span>(myGen)
+co.<span class="fn">send</span>(val)       <span class="cm">// send value and get next yield</span>
+<span class="fn">__linkCoroutines</span>(co1, co2)  <span class="cm">// link two co-coroutines</span></code></pre>
+
+<!-- ============================================================ -->
+<h2 id="sdl2">15. SDL2 Graphics</h2>
+
+<p>Requires <code>using System.Graphics</code>. Place <code>SDL2.dll</code> in your project directory.</p>
+
+<h3>Window</h3>
+<pre><code><span class="ty">Window</span> window = <span class="kw">new</span> <span class="ty">Window</span>(<span class="str">"Title"</span>, <span class="num">800</span>, <span class="num">600</span>)</code></pre>
+<table>
+<tr><th>Method</th><th>Description</th></tr>
+<tr><td><code>.Width</code>, <code>.Height</code></td><td>Window dimensions</td></tr>
+<tr><td><code>.SetTitle(str)</code></td><td>Change title</td></tr>
+<tr><td><code>.SetSize(w, h)</code></td><td>Resize window</td></tr>
+<tr><td><code>.SetFullscreen(bool)</code></td><td>Toggle fullscreen</td></tr>
+<tr><td><code>.ToggleFullscreen()</code></td><td>Toggle fullscreen</td></tr>
+<tr><td><code>.SetBorderless(bool)</code></td><td>Remove window border</td></tr>
+<tr><td><code>.SetOpacity(float)</code></td><td>Window transparency (0.0-1.0)</td></tr>
+<tr><td><code>.Minimize()</code>, <code>.Maximize()</code>, <code>.Restore()</code></td><td>Window state</td></tr>
+<tr><td><code>.CreateRenderer()</code></td><td>Create renderer for this window</td></tr>
+<tr><td><code>.Close()</code></td><td>Destroy window</td></tr>
+</table>
+
+<h3>Renderer</h3>
+<pre><code><span class="ty">Renderer</span> r = window.<span class="fn">CreateRenderer</span>()</code></pre>
+<table>
+<tr><th>Method</th><th>Description</th></tr>
+<tr><td><code>.Clear(color?)</code></td><td>Clear screen</td></tr>
+<tr><td><code>.Present()</code></td><td>Display frame</td></tr>
+<tr><td><code>.SetColor(r,g,b,a?)</code></td><td>Set draw color</td></tr>
+<tr><td><code>.FillRect(x,y,w,h)</code></td><td>Filled rectangle</td></tr>
+<tr><td><code>.DrawRect(x,y,w,h)</code></td><td>Outlined rectangle</td></tr>
+<tr><td><code>.DrawLine(x1,y1,x2,y2)</code></td><td>Line</td></tr>
+<tr><td><code>.DrawPoint(x,y)</code></td><td>Single pixel</td></tr>
+<tr><td><code>.DrawCircle(cx,cy,r)</code></td><td>Outlined circle</td></tr>
+<tr><td><code>.FillCircle(cx,cy,r)</code></td><td>Filled circle</td></tr>
+<tr><td><code>.DrawTexture(tex,x,y,w?,h?)</code></td><td>Draw texture</td></tr>
+<tr><td><code>.DrawTextureEx(tex,x,y,w,h,angle,flip)</code></td><td>Draw with rotation</td></tr>
+<tr><td><code>.DrawTexturePart(tex,sx,sy,sw,sh,dx,dy,dw,dh)</code></td><td>Draw portion (sprite sheet)</td></tr>
+<tr><td><code>.SetBlendMode(mode)</code></td><td>Set alpha blending</td></tr>
+<tr><td><code>.SetLogicalSize(w,h)</code></td><td>Resolution-independent rendering</td></tr>
+<tr><td><code>.SetViewport(x,y,w,h)</code></td><td>Set render viewport</td></tr>
+<tr><td><code>.SetScale(sx,sy)</code></td><td>Scale rendering</td></tr>
+<tr><td><code>.Destroy()</code></td><td>Clean up</td></tr>
+</table>
+
+<h3>Color Presets</h3>
+<p><code>Color.Black</code>, <code>Color.White</code>, <code>Color.Red</code>, <code>Color.Green</code>, <code>Color.Blue</code>, <code>Color.Yellow</code>, <code>Color.Cyan</code>, <code>Color.Magenta</code>, <code>Color.Orange</code>, <code>Color.Purple</code>, <code>Color.Gray</code>, <code>Color.DarkGray</code>, <code>Color.LightGray</code>.</p>
+<pre><code>Color.<span class="fn">RGB</span>(<span class="num">255</span>, <span class="num">128</span>, <span class="num">0</span>)          <span class="cm">// custom RGB</span>
+Color.<span class="fn">RGBA</span>(<span class="num">255</span>, <span class="num">128</span>, <span class="num">0</span>, <span class="num">128</span>)   <span class="cm">// with alpha</span></code></pre>
+
+<h3>SDL Event Loop</h3>
+<pre><code><span class="kw">while</span> (running) {
+    <span class="kw">while</span> (SDL.<span class="fn">PollEvent</span>()) {
+        <span class="kw">if</span> (SDL.EventType == SDL.QUIT) { running = <span class="kw">false</span> }
+        <span class="kw">if</span> (SDL.EventType == SDL.KEYDOWN && SDL.KeyCode == Key.Escape) { running = <span class="kw">false</span> }
+    }
+    <span class="cm">// update + render here</span>
+    SDL.<span class="fn">Delay</span>(<span class="num">16</span>)  <span class="cm">// ~60 FPS cap</span>
+}</code></pre>
+
+<h3>SDL Cleanup</h3>
+<pre><code>renderer.<span class="fn">Destroy</span>()
+window.<span class="fn">Close</span>()
+SDL.<span class="fn">Quit</span>()</code></pre>
+
+<!-- ============================================================ -->
+<h2 id="sdl2-input">16. Input</h2>
+
+<h3>Keyboard</h3>
+<pre><code><span class="kw">if</span> (SDL.<span class="fn">IsKeyDown</span>(Key.W)) { playerY = playerY - <span class="num">5</span> }
+<span class="kw">if</span> (SDL.<span class="fn">IsKeyDown</span>(Key.Space)) { <span class="fn">jump</span>() }</code></pre>
+
+<h4>Key Constants</h4>
+<p><code>Key.A</code>-<code>Key.Z</code>, <code>Key.Num0</code>-<code>Key.Num9</code>, <code>Key.F1</code>-<code>Key.F12</code>, <code>Key.Up</code>, <code>Key.Down</code>, <code>Key.Left</code>, <code>Key.Right</code>, <code>Key.Space</code>, <code>Key.Enter</code>, <code>Key.Escape</code>, <code>Key.Tab</code>, <code>Key.Backspace</code>, <code>Key.LShift</code>, <code>Key.RShift</code>, <code>Key.LCtrl</code>, <code>Key.RCtrl</code>.</p>
+
+<h3>Mouse</h3>
+<pre><code><span class="kw">var</span> mx = SDL.MouseX
+<span class="kw">var</span> my = SDL.MouseY
+<span class="kw">if</span> (SDL.MouseLeft) { <span class="fn">shoot</span>() }
+<span class="kw">if</span> (SDL.MouseRight) { <span class="fn">aim</span>() }</code></pre>
+
+<h3>Gamepad</h3>
+<pre><code><span class="ty">Gamepad</span> pad = <span class="kw">new</span> <span class="ty">Gamepad</span>(<span class="num">0</span>)
+<span class="kw">if</span> (pad.IsConnected) {
+    <span class="kw">var</span> moveX = pad.LeftX     <span class="cm">// -1.0 to 1.0</span>
+    <span class="kw">var</span> moveY = pad.LeftY
+    <span class="kw">if</span> (pad.A) { <span class="fn">jump</span>() }
+    <span class="kw">if</span> (pad.RightTrigger > <span class="num">0.5</span>) { <span class="fn">shoot</span>() }
+}
+pad.<span class="fn">Close</span>()</code></pre>
+
+<h4>Gamepad Properties</h4>
+<p>Axes: <code>.LeftX</code>, <code>.LeftY</code>, <code>.RightX</code>, <code>.RightY</code>, <code>.LeftTrigger</code>, <code>.RightTrigger</code> (all -1.0 to 1.0).</p>
+<p>Buttons: <code>.A</code>, <code>.B</code>, <code>.X</code>, <code>.Y</code>, <code>.Start</code>, <code>.Back</code>, <code>.Guide</code>, <code>.LeftBumper</code>, <code>.RightBumper</code>, <code>.LeftStick</code>, <code>.RightStick</code>, <code>.DPadUp</code>, <code>.DPadDown</code>, <code>.DPadLeft</code>, <code>.DPadRight</code>.</p>
+
+<!-- ============================================================ -->
+<h2 id="sdl2-audio">17. Audio</h2>
+
+<pre><code><span class="ty">AudioDevice</span> audio = <span class="kw">new</span> <span class="ty">AudioDevice</span>(<span class="num">44100</span>, <span class="num">1</span>)
+audio.<span class="fn">PlayTone</span>(<span class="num">440</span>, <span class="num">200</span>, <span class="num">0.2</span>)       <span class="cm">// 440Hz, 200ms, volume 0.2</span>
+audio.<span class="fn">PlaySquareWave</span>(<span class="num">220</span>, <span class="num">100</span>, <span class="num">0.3</span>) <span class="cm">// 8-bit style</span>
+audio.<span class="fn">Clear</span>()
+audio.<span class="fn">Close</span>()</code></pre>
+
+<!-- ============================================================ -->
+<h2 id="sdl2-textures">18. Textures &amp; Sprites</h2>
+
+<h3>Loading BMP Files</h3>
+<pre><code><span class="kw">var</span> tex = <span class="kw">new</span> <span class="ty">BMPTexture</span>(renderer, <span class="str">"sprite.bmp"</span>)
+renderer.<span class="fn">DrawTexture</span>(tex, <span class="num">100</span>, <span class="num">100</span>)
+renderer.<span class="fn">DrawTextureEx</span>(tex, <span class="num">100</span>, <span class="num">100</span>, <span class="num">64</span>, <span class="num">64</span>, <span class="num">45.0</span>, SDL_FLIP_NONE)
+tex.<span class="fn">SetAlpha</span>(<span class="num">128</span>)         <span class="cm">// semi-transparent</span>
+tex.<span class="fn">SetColorMod</span>(<span class="num">255</span>,<span class="num">0</span>,<span class="num">0</span>)  <span class="cm">// tint red</span>
+tex.<span class="fn">Destroy</span>()</code></pre>
+
+<h3>Sprite Helper</h3>
+<pre><code><span class="kw">var</span> player = <span class="kw">new</span> <span class="ty">Sprite</span>(<span class="num">100</span>, <span class="num">100</span>, <span class="num">50</span>, <span class="num">50</span>, Color.Cyan)
+player.velocityX = <span class="num">2</span>
+player.<span class="fn">Update</span>(dt)          <span class="cm">// move by velocity * dt</span>
+player.<span class="fn">Draw</span>(renderer)       <span class="cm">// render as filled rect</span>
+<span class="kw">if</span> (player.<span class="fn">CollidesWith</span>(enemy)) { <span class="cm">// AABB collision</span> }</code></pre>
+
+<h3>Pixel Texture</h3>
+<pre><code><span class="kw">var</span> tex = <span class="kw">new</span> <span class="ty">Texture</span>(renderer, <span class="num">256</span>, <span class="num">256</span>)
+tex.<span class="fn">SetPixel</span>(<span class="num">10</span>, <span class="num">20</span>, <span class="num">255</span>, <span class="num">0</span>, <span class="num">0</span>)
+tex.<span class="fn">Clear</span>(<span class="num">0</span>, <span class="num">0</span>, <span class="num">0</span>)</code></pre>
+
+<!-- ============================================================ -->
+<h2 id="ffi">19. FFI (Foreign Function Interface)</h2>
+
+<p>Call any native C library via <code>FFI.Load()</code>.</p>
+<pre><code><span class="kw">var</span> lib = FFI.<span class="fn">Load</span>(<span class="str">"mylib.dll"</span>, {
+    add: { parameters: [<span class="str">"i32"</span>, <span class="str">"i32"</span>], result: <span class="str">"i32"</span> },
+    getMessage: { parameters: [], result: <span class="str">"pointer"</span> }
+})
+<span class="fn">print</span>(lib.<span class="fn">add</span>(<span class="num">3</span>, <span class="num">4</span>))</code></pre>
+
+<h4>FFI Types</h4>
+<p><code>"i8"</code>, <code>"i16"</code>, <code>"i32"</code>, <code>"i64"</code>, <code>"u8"</code>, <code>"u16"</code>, <code>"u32"</code>, <code>"u64"</code>, <code>"f32"</code>, <code>"f64"</code>, <code>"pointer"</code>, <code>"void"</code>.</p>
+
+<!-- ============================================================ -->
+<h2 id="bitwise">20. Bitwise Operators</h2>
+
+<table>
+<tr><th>Operator</th><th>Description</th><th>Example</th></tr>
+<tr><td><code>&amp;</code></td><td>Bitwise AND</td><td><code>5 &amp; 3</code> → <code>1</code></td></tr>
+<tr><td><code>|</code></td><td>Bitwise OR</td><td><code>5 | 3</code> → <code>7</code></td></tr>
+<tr><td><code>^</code></td><td>Bitwise XOR</td><td><code>5 ^ 3</code> → <code>6</code></td></tr>
+<tr><td><code>~</code></td><td>Bitwise NOT</td><td><code>~5</code> → <code>-6</code></td></tr>
+<tr><td><code>&lt;&lt;</code></td><td>Left shift</td><td><code>1 &lt;&lt; 4</code> → <code>16</code></td></tr>
+<tr><td><code>&gt;&gt;</code></td><td>Right shift</td><td><code>16 &gt;&gt; 2</code> → <code>4</code></td></tr>
+</table>
+
+<h3>RGB Packing Example</h3>
+<pre><code><span class="kw">var</span> color = (r << <span class="num">16</span>) | (g << <span class="num">8</span>) | b    <span class="cm">// pack</span>
+<span class="kw">var</span> r = (color >> <span class="num">16</span>) & <span class="num">255</span>              <span class="cm">// unpack red</span></code></pre>
+
+<!-- ============================================================ -->
+<h2 id="advanced">21. Advanced Features</h2>
+
+<h3>toString Method</h3>
+<p>Classes with a <code>toString()</code> method are automatically converted to strings in interpolation and <code>print()</code>.</p>
+<pre><code><span class="kw">fn</span> <span class="fn">toString</span>() <span class="ty">string</span> { <span class="kw">return</span> <span class="str">$"Point({this.x}, {this.y})"</span> }</code></pre>
+
+<h3>Comments</h3>
+<pre><code><span class="cm">// single-line comment</span></code></pre>
+
+<h3>No Semicolons</h3>
+<p>Bassalt does not require semicolons. They are optional and silently ignored.</p>
+
+<h3>Threads (Simulated)</h3>
+<pre><code><span class="kw">fn</span> <span class="fn">work</span>() { <span class="kw">return</span> <span class="num">42</span> }
+<span class="kw">var</span> t = Thread.<span class="fn">Run</span>(work)
+<span class="kw">var</span> result = t.<span class="fn">Join</span>()
+Thread.<span class="fn">Sleep</span>(<span class="num">100</span>)</code></pre>
+
+<h3>Worker Threads (Real Parallelism)</h3>
+<pre><code><span class="kw">var</span> worker = __Worker.<span class="fn">Spawn</span>(() => { <span class="cm">/* parallel code */</span> })
+worker.<span class="fn">OnMessage</span>((data) => { <span class="fn">print</span>(data) })
+worker.<span class="fn">PostMessage</span>(<span class="str">"hello"</span>)
+worker.<span class="fn">Terminate</span>()</code></pre>
+
+<h3>Clipboard</h3>
+<pre><code>Clipboard.<span class="fn">SetText</span>(<span class="str">"copied!"</span>)
+<span class="kw">var</span> text = Clipboard.<span class="fn">GetText</span>()</code></pre>
+
+<h3>System Info</h3>
+<pre><code>SystemInfo.CPUCount   <span class="cm">// number of CPU cores</span>
+SystemInfo.RAM        <span class="cm">// total RAM in MB</span>
+SystemInfo.Platform   <span class="cm">// "Windows", "Linux", etc.</span></code></pre>
+
+<!-- ============================================================ -->
+<h2 id="cli">22. CLI &amp; Building</h2>
+
+<pre><code>bassalt run &lt;file.ba&gt;          <span class="cm">Run a program</span>
+bassalt build &lt;file.ba&gt;        <span class="cm">Compile to standalone .exe</span>
+bassalt &lt;file.ba&gt;              <span class="cm">Shorthand for run</span>
+bassalt repl                    <span class="cm">Interactive mode</span>
+bassalt -h, --help              <span class="cm">Show help</span>
+bassalt -v, --version           <span class="cm">Show version</span></code></pre>
+
+<div class="note">
+When building a game with <code>using System.Graphics</code>, SDL2.dll is automatically embedded into the .exe. The output is a single file — no external DLLs needed.
+</div>
+
+<!-- ============================================================ -->
+<h2 id="errors-ref">23. Error Messages Reference</h2>
+
+<p>Bassalt errors follow a consistent format:</p>
+<pre><code><span class="kw">Bassalt TypeError:</span> Cannot assign a 'string' value to 'x' (declared as 'int').
+  <span class="cm">Hint: Check that the value matches the declared type.</span></code></pre>
+
+<table>
+<tr><th>Error Type</th><th>When</th></tr>
+<tr><td><code>NameError</code></td><td>Using a variable that hasn't been declared</td></tr>
+<tr><td><code>TypeError</code></td><td>Assigning wrong type, calling non-function, invalid operation</td></tr>
+<tr><td><code>IndexError</code></td><td>Array/list index out of bounds</td></tr>
+<tr><td><code>ArithmeticError</code></td><td>Division by zero</td></tr>
+<tr><td><code>CastError</code></td><td>Failed type conversion (e.g. <code>toInt("abc")</code>)</td></tr>
+<tr><td><code>MethodError</code></td><td>Calling a method that doesn't exist on a class</td></tr>
+<tr><td><code>ConstError</code></td><td>Trying to reassign a <code>const</code> variable</td></tr>
+<tr><td><code>SyntaxError</code></td><td>Invalid syntax (includes line number and source context)</td></tr>
+<tr><td><code>FFIError</code></td><td>Native library not found or FFI call failed</td></tr>
+<tr><td><code>RuntimeError</code></td><td>SDL2 initialization failure, abstract class instantiation, etc.</td></tr>
+</table>
+
+<h3>Built-in Functions</h3>
+<table>
+<tr><th>Function</th><th>Description</th></tr>
+<tr><td><code>print(args...)</code></td><td>Print to stdout with newline</td></tr>
+<tr><td><code>time()</code></td><td>Current timestamp in milliseconds</td></tr>
+<tr><td><code>sleep(ms)</code></td><td>Pause execution</td></tr>
+<tr><td><code>random()</code></td><td>Random float 0.0 to 1.0</td></tr>
+<tr><td><code>randomInt(min, max)</code></td><td>Random integer in range (inclusive)</td></tr>
+<tr><td><code>toInt(val)</code></td><td>Convert to integer</td></tr>
+<tr><td><code>toFloat(val)</code></td><td>Convert to float</td></tr>
+<tr><td><code>toString(val)</code></td><td>Convert to string</td></tr>
+<tr><td><code>input(prompt?)</code></td><td>Read line from stdin</td></tr>
+</table>
+
+<hr>
+<p style="text-align:center;color:#8b949e;">Bassalt v1.0 &mdash; MIT License</p>
+
+</div>
+</body>
+</html>

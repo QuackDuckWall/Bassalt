@@ -1,0 +1,19 @@
+// Fibonacci benchmark test
+fn fib(int n) int {
+    if (n <= 1) { return n }
+    return fib(n - 1) + fib(n - 2)
+}
+
+print($"fib(10) = {fib(10)}")
+print($"fib(20) = {fib(20)}")
+
+var start = time()
+var result = fib(30)
+var elapsed = time() - start
+print($"fib(30) = {result} in {elapsed}ms")
+
+if (result == 832040) {
+    print("PASS")
+} else {
+    print("FAIL")
+}
